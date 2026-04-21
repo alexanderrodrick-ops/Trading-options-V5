@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Probability Terminal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">GitHub-ready market dashboard</p>
+          <h1>Probability Terminal</h1>
+          <p class="topbar-copy">
+            Live stock analysis with daily candlesticks, breakout detection, support and resistance
+            mapping, and a one-year strategy backtest.
+          </p>
+        </div>
+        <div class="topbar-badge">
+          <span class="status-dot"></span>
+          <div>
+            <strong id="connection-label">Waiting for data</strong>
+            <p>Static site friendly. Works on GitHub Pages.</p>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard">
+        <section class="panel controls-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">Market Input</p>
+              <h2>Search live data or enter your own</h2>
+            </div>
+            <p class="panel-copy">
+              Search stocks by name or ticker, or paste your own price values to test the model on
+              custom data. Use your Twelve Data API key for live market data.
+            </p>
+          </div>
+
+          <form id="controls-form" class="controls-grid">
+            <label>
+              <span>Search stocks</span>
+              <input
+                id="search-input"
+                name="search"
+                type="text"
+                placeholder="Try Apple, Tesla, Microsoft"
+              />
+            </label>
+
+            <label>
+              <span>Stock symbol</span>
+              <input id="symbol-input" name="symbol" type="text" value="MSFT" maxlength="10" />
+            </label>
+
+            <label>
+              <span>API key</span>
+              <input
+                id="api-key-input"
+                name="apiKey"
+                type="password"
+                value=""
+                placeholder="Twelve Data API key"
+              />
+            </label>
+
+            <label>
+              <span>Data window</span>
+              <select id="window-input" name="window">
+                <option value="180">6 months</option>
+                <option value="252" selected>1 year</option>
+                <option value="365">Max daily range</option>
+              </select>
+            </label>
+
+            <button id="search-button" type="button" class="ghost-button">Find Matches</button>
+            <button type="submit" class="primary-button">Analyze Market</button>
+          </form>
+
+          <div id="search-results" class="search-results" aria-live="polite"></div>
+
+          <div class="quick-actions">
+            <button class="ghost-button preset-button" data-symbol="MSFT" type="button">MSFT</button>
+            <button class="ghost-button preset-button" data-symbol="AAPL" type="button">AAPL</button>
+            <button class="ghost-button preset-button" data-symbol="NVDA" type="button">NVDA</button>
+            <button class="ghost-button preset-button" data-symbol="TSLA" type="button">TSLA</button>
+          </div>
+
+          <div class="manual-panel">
+            <div class="subsection-heading">
+              <div>
+                <p class="section-kicker">Manual Mode</p>
+                <h3>Paste your own values</h3>
+              </div>
+              <p class="panel-copy">
+                Enter close prices separated by commas or spaces. The app will generate candles from
+                the sequence and run the same probability and backtest engine.
+              </p>
+            </div>
+
+            <label>
+              <span>Manual close-price series</span>
+              <textarea
+                id="manual-values"
+                rows="4"
+                placeholder="100, 102, 101, 105, 107, 110, 108, 112"
+              ></textarea>
+            </label>
+
+            <div class="manual-actions">
+              <button id="manual-analyze-button" type="button" class="ghost-button">
+                Analyze Manual Data
+              </button>
+              <span class="helper-copy">Tip: use at least 60 values for stronger analysis.</span>
+            </div>
+          </div>
+
+          <p id="message-banner" class="message-banner" role="status">
+            Load a symbol to calculate market structure and a 1-year simulation.
+          </p>
+        </section>
+
+        <section class="hero-grid">
+          <article class="panel score-panel">
+            <div class="score-ring">
+              <svg viewBox="0 0 120 120" class="score-gauge" aria-hidden="true">
+                <circle cx="60" cy="60" r="44" class="gauge-track"></circle>
+                <circle cx="60" cy="60" r="44" class="gauge-fill" id="gauge-fill"></circle>
+              </svg>
+              <div class="score-readout">
+                <span id="probability-score">--%</span>
+                <p>Bullish probability</p>
+              </div>
+            </div>
+            <div class="signal-summary">
+              <strong id="signal-bias">Neutral setup</strong>
+              <p id="signal-explainer">Waiting for price history.</p>
+            </div>
+          </article>
+
+          <article class="panel stat-strip">
+            <div class="stat-card">
+              <span>Last close</span>
+              <strong id="last-close">--</strong>
+            </div>
+            <div class="stat-card">
+              <span>Daily change</span>
+              <strong id="daily-change">--</strong>
+            </div>
+            <div class="stat-card">
+              <span>RSI (14)</span>
+              <strong id="rsi-value">--</strong>
+            </div>
+            <div class="stat-card">
+              <span>Trend</span>
+              <strong id="trend-value">--</strong>
+            </div>
+          </article>
+        </section>
+
+        <section class="strategy-layout">
+          <article class="panel capital-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Capital Plan</p>
+                <h2>Strategy playbook</h2>
+              </div>
+              <p class="panel-copy">
+                Different setups call for different ways to deploy money. These suggestions balance
+                conviction, volatility, and time horizon.
+              </p>
+            </div>
+            <div class="playbook-link-row">
+              <a class="primary-button page-link" href="strategy.html">Open Full Strategy Page</a>
+              <p class="helper-copy">
+                Use the dedicated page for option sizing, trade projections, Greeks, and a final
+                judgment.
+              </p>
+            </div>
+            <div id="strategy-grid" class="strategy-grid"></div>
+          </article>
+
+          <article class="panel option-controls-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Options Inputs</p>
+                <h2>Greeks and pricing</h2>
+              </div>
+              <p class="panel-copy">
+                Estimate a European call option using Black-Scholes inputs tied to the current
+                underlying price.
+              </p>
+            </div>
+
+            <div class="option-controls-grid">
+              <label>
+                <span>Strike price</span>
+                <input id="strike-input" type="number" step="0.01" placeholder="Auto from price" />
+              </label>
+              <label>
+                <span>Days to expiry</span>
+                <input id="days-input" type="number" step="1" min="1" value="45" />
+              </label>
+              <label>
+                <span>Risk-free rate %</span>
+                <input id="rate-input" type="number" step="0.01" min="0" value="4.50" />
+              </label>
+              <label>
+                <span>Volatility %</span>
+                <input id="vol-input" type="number" step="0.01" min="0.01" placeholder="Uses historical vol" />
+              </label>
+            </div>
+          </article>
+        </section>
+
+        <section class="chart-layout">
+          <article class="panel chart-panel">
+            <div class="chart-header">
+              <div>
+                <p class="section-kicker">Price Structure</p>
+                <h2 id="chart-title">Candlestick chart</h2>
+              </div>
+              <div class="chart-tools">
+                <div class="range-tabs" aria-label="Chart range">
+                  <button class="range-button is-active" data-range="30" type="button">1M</button>
+                  <button class="range-button" data-range="90" type="button">3M</button>
+                  <button class="range-button" data-range="180" type="button">6M</button>
+                  <button class="range-button" data-range="252" type="button">1Y</button>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="legend-swatch bullish"></i>Bull candle</span>
+                  <span><i class="legend-swatch bearish"></i>Bear candle</span>
+                  <span><i class="legend-swatch ma20"></i>MA 20 trend guide</span>
+                  <span><i class="legend-swatch ma50"></i>MA 50 trend guide</span>
+                </div>
+              </div>
+            </div>
+            <div id="chart-frame" class="chart-frame">
+              <svg id="candlestick-chart" viewBox="0 0 960 460" preserveAspectRatio="none"></svg>
+            </div>
+          </article>
+
+          <article class="panel insight-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Detected Patterns</p>
+                <h2>Setup analysis</h2>
+              </div>
+              <p class="panel-copy">Support, resistance, breakout state, and weighted factor notes.</p>
+            </div>
+
+            <div id="pattern-list" class="pattern-list"></div>
+          </article>
+        </section>
+
+        <section class="options-layout">
+          <article class="panel greeks-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Greeks Panel</p>
+                <h2>Option sensitivities</h2>
+              </div>
+              <p class="panel-copy">
+                Delta, Gamma, Theta, Vega, and Rho show how the option reacts to stock movement,
+                time decay, volatility, and rates.
+              </p>
+            </div>
+            <div class="greeks-grid">
+              <div class="metric-card">
+                <span>Call value</span>
+                <strong id="option-price">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Delta</span>
+                <strong id="delta-value">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Gamma</span>
+                <strong id="gamma-value">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Theta / day</span>
+                <strong id="theta-value">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Vega / 1 vol pt</span>
+                <strong id="vega-value">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Rho / 1 rate pt</span>
+                <strong id="rho-value">--</strong>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel math-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Math Panel</p>
+                <h2>Black-Scholes view</h2>
+              </div>
+              <p class="panel-copy">
+                The model prices a European call with stock price, strike, time, volatility, and
+                the risk-free rate.
+              </p>
+            </div>
+            <div class="formula-card">
+              <p class="formula-line">C = N(d1)S - N(d2)Ke<sup>-rt</sup></p>
+              <p class="formula-line">d1 = [ln(S / K) + (r + sigma^2 / 2)t] / [sigma sqrt(t)]</p>
+              <p class="formula-line">d2 = d1 - sigma sqrt(t)</p>
+            </div>
+            <div id="math-grid" class="math-grid"></div>
+          </article>
+        </section>
+
+        <section class="lower-grid">
+          <article class="panel backtest-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Backtest</p>
+                <h2>1-year simulation</h2>
+              </div>
+              <p class="panel-copy">
+                Strategy: buy when bullish probability is at least 60%, exit when it drops below 45%.
+              </p>
+            </div>
+
+            <div class="backtest-metrics">
+              <div class="metric-card">
+                <span>Strategy return</span>
+                <strong id="strategy-return">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Buy and hold</span>
+                <strong id="buyhold-return">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Win rate</span>
+                <strong id="win-rate">--</strong>
+              </div>
+              <div class="metric-card">
+                <span>Max drawdown</span>
+                <strong id="max-drawdown">--</strong>
+              </div>
+            </div>
+
+            <div class="equity-block">
+              <div class="equity-header">
+                <span>Strategy equity curve</span>
+                <strong id="ending-equity">--</strong>
+              </div>
+              <svg id="equity-chart" viewBox="0 0 960 240" preserveAspectRatio="none"></svg>
+            </div>
+
+            <div class="trade-log-wrap">
+              <table class="trade-log">
+                <thead>
+                  <tr>
+                    <th>Entry</th>
+                    <th>Exit</th>
+                    <th>Entry Price</th>
+                    <th>Exit Price</th>
+                    <th>Return</th>
+                  </tr>
+                </thead>
+                <tbody id="trade-log-body"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel factors-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="section-kicker">Probability Engine</p>
+                <h2>What is moving the score</h2>
+              </div>
+              <p class="panel-copy">
+                Each factor below explains whether it is helping or hurting the outlook, how strong
+                that effect is, and why it matters.
+              </p>
+            </div>
+
+            <div id="factor-grid" class="factor-grid"></div>
+          </article>
+        </section>
+
+        <section class="panel explainer-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="section-kicker">How To Read It</p>
+              <h2>Built-in explanations</h2>
+            </div>
+            <p class="panel-copy">
+              The site now explains what each major section means so people can use it without
+              reading the source code.
+            </p>
+          </div>
+
+          <div class="explainer-grid">
+            <article class="explainer-card">
+              <h3>Probability score</h3>
+              <p>
+                This is a weighted bullish score from 1% to 99%, built from trend, RSI, momentum,
+                volume, and market structure. Higher means conditions are more favorable for upside.
+              </p>
+            </article>
+            <article class="explainer-card">
+              <h3>Support and resistance</h3>
+              <p>
+                Support is where price has repeatedly found buyers. Resistance is where price has
+                repeatedly stalled. Breaks above resistance can signal strength, while breaks below
+                support can signal weakness.
+              </p>
+            </article>
+            <article class="explainer-card">
+              <h3>Backtest</h3>
+              <p>
+                The backtest simulates a simple rules-based strategy over the chosen data window. It
+                helps compare the dashboard logic against basic buy-and-hold performance.
+              </p>
+            </article>
+            <article class="explainer-card">
+              <h3>The Greeks</h3>
+              <p>
+                Delta measures stock-price sensitivity, Gamma shows how fast Delta changes, Theta
+                captures time decay, Vega tracks volatility sensitivity, and Rho estimates rate
+                sensitivity.
+              </p>
+            </article>
+            <article class="explainer-card">
+              <h3>Black-Scholes</h3>
+              <p>
+                Black-Scholes estimates the theoretical value of a European call option from stock
+                price, strike, time to expiry, volatility, and the risk-free rate.
+              </p>
+            </article>
+            <article class="explainer-card">
+              <h3>Manual values mode</h3>
+              <p>
+                Manual mode lets you paste your own price sequence, which is useful for testing ideas,
+                classroom demos, or experimenting with hypothetical market moves.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
